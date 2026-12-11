@@ -1,0 +1,61 @@
+# docker compose up --build            -> mongo + node API + AI service + web app
+# docker compose --profile qwen up     -> additionally runs Ollama for the Qwen assistant (then: docker exec -it dermai-ollama ollama pull qwen2.5:7b)
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+
+  backend-node:
+    build: ./backend-node
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/dermai
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in .env}
+      JWT_ACCESS_EXPIRES: 15m
+      JWT_REFRESH_EXPIRES: 7d
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      AI_URL: http://backend-ai:8000
+      AI_API_KEY: ${AI_API_KEY:?set in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@dermai.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set in .env}
+    volumes: [uploads:/app/uploads]
+    ports: ["5000:5000"]
+
+  backend-ai:
+    build: { context: ., dockerfile: backend-ai/Dockerfile }
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      AI_API_KEY: ${AI_API_KEY:?set in .env}
+      ALLOW_DEMO_MODE: ${ALLOW_DEMO_MODE:-true}
+      UNKNOWN_THRESHOLD: ${UNKNOWN_THRESHOLD:-0.50}
+      MONGO_URI: mongodb://mongo:27017/dermai
+      QWEN_BASE_URL: ${QWEN_BASE_URL:-http://ollama:11434/v1}
+      QWEN_MODEL: ${QWEN_MODEL:-qwen2.5:7b}
+      QWEN_API_KEY: ${QWEN_API_KEY:-ollama}
+    volumes:
+      - ./backend-ai/models:/srv/backend-ai/models   # trained models (v1, v2 ...) + active.json
+      - uploads:/srv/backend-node/uploads            # shared with the API so retraining can read verified images
+    ports: ["8000:8000"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args: { API_URL: "${PUBLIC_API_URL:-http://localhost:5000/api}" }
+    restart: unless-stopped
+    depends_on: [backend-node]
+    ports: ["3000:80"]
+
+  ollama:
+    profiles: ["qwen"]
+    image: ollama/ollama
+    container_name: dermai-ollama
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+
+volumes: { mongo_data: {}, uploads: {}, ollama: {} }

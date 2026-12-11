@@ -1,0 +1,37 @@
+[
+  {
+    "code": "akiec",
+    "name": "Actinic Keratosis",
+    "risk": "medium"
+  },
+  {
+    "code": "bcc",
+    "name": "Basal Cell Carcinoma",
+    "risk": "high"
+  },
+  {
+    "code": "bkl",
+    "name": "Benign Keratosis",
+    "risk": "low"
+  },
+  {
+    "code": "df",
+    "name": "Dermatofibroma",
+    "risk": "low"
+  },
+  {
+    "code": "mel",
+    "name": "Melanoma",
+    "risk": "high"
+  },
+  {
+    "code": "nv",
+    "name": "Melanocytic Nevus",
+    "risk": "low"
+  },
+  {
+    "code": "vasc",
+    "name": "Vascular Lesion",
+    "risk": "low"
+  }
+]
